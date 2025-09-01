@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Umbrellar MSP Dashboard - Azure Insights</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+</head>
+<body>
+    <!-- Navigation Header -->
+    <header class="dashboard-header">
+        <div class="header-left">
+            <div class="logo">
+                <i class="fas fa-umbrella"></i>
+                <h1>Umbrellar MSP</h1>
+            </div>
+            <div class="dashboard-title">
+                <span>Azure Management Dashboard</span>
+                <div class="last-updated">Last updated: <span id="lastUpdated"></span></div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="view-selector">
+                <button class="view-btn active" data-view="service-delivery">
+                    <i class="fas fa-cogs"></i> Service Delivery
+                </button>
+                <button class="view-btn" data-view="sales">
+                    <i class="fas fa-chart-line"></i> Sales Director
+                </button>
+                <button class="view-btn" data-view="projects">
+                    <i class="fas fa-project-diagram"></i> Project Management
+                </button>
+            </div>
+            <div class="user-info">
+                <i class="fas fa-user-circle"></i>
+                <span>Admin User</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Service Delivery Manager View -->
+    <div id="service-delivery-view" class="dashboard-view active">
+        <!-- Key Metrics Row -->
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Active Clients</h3>
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="metric-value" id="activeClients">8</div>
+                <div class="metric-change positive">+2 this month</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Average Health Score</h3>
+                    <i class="fas fa-heart"></i>
+                </div>
+                <div class="metric-value" id="avgHealthScore">87.8%</div>
+                <div class="metric-change positive">+2.3% from last month</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Open Tickets</h3>
+                    <i class="fas fa-ticket-alt"></i>
+                </div>
+                <div class="metric-value" id="openTickets">24</div>
+                <div class="metric-change negative">+5 from yesterday</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>SLA Compliance</h3>
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="metric-value" id="slaCompliance">99.2%</div>
+                <div class="metric-change positive">Above target</div>
+            </div>
+        </div>
+
+        <!-- Azure Native Metrics Row -->
+        <div class="azure-metrics-row">
+            <div class="azure-metrics-header">
+                <h2><i class="fab fa-microsoft"></i> Azure Portfolio Health</h2>
+                <div class="azure-metrics-subtitle">Native Azure monitoring across all client environments</div>
+            </div>
+            <div class="azure-metrics-grid">
+                <div class="azure-metric-card">
+                    <div class="azure-metric-header">
+                        <h3>Service Health</h3>
+                        <i class="fas fa-heartbeat"></i>
+                    </div>
+                    <div class="azure-metric-value" id="azureServiceHealth">99.2%</div>
+                    <div class="azure-metric-detail">Avg across all subscriptions</div>
+                </div>
+                
+                <div class="azure-metric-card">
+                    <div class="azure-metric-header">
+                        <h3>Security Score</h3>
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="azure-metric-value" id="azureSecurityScore">92.3%</div>
+                    <div class="azure-metric-detail">Microsoft Defender score</div>
+                </div>
+                
+                <div class="azure-metric-card">
+                    <div class="azure-metric-header">
+                        <h3>Cost Optimization</h3>
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="azure-metric-value" id="azureCostOptimization">16.8%</div>
+                    <div class="azure-metric-detail">Potential savings identified</div>
+                </div>
+                
+                <div class="azure-metric-card">
+                    <div class="azure-metric-header">
+                        <h3>Resource Health</h3>
+                        <i class="fas fa-server"></i>
+                    </div>
+                    <div class="azure-metric-value" id="azureResourceHealth">97.8%</div>
+                    <div class="azure-metric-detail">All resources monitored</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Ticket Volume Trend</h3>
+                    <div class="chart-controls">
+                        <select id="ticketPeriod">
+                            <option value="12m">Last 12 Months</option>
+                            <option value="6m">Last 6 Months</option>
+                            <option value="3m">Last 3 Months</option>
+                        </select>
+                    </div>
+                </div>
+                <canvas id="ticketTrendChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Client Health Distribution</h3>
+                </div>
+                <canvas id="healthDistributionChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Client Details Section -->
+        <div class="section-header">
+            <h2>Client Status Overview</h2>
+            <div class="section-controls">
+                <div class="filter-group">
+                    <label>Filter by Status:</label>
+                    <select id="statusFilter">
+                        <option value="all">All Clients</option>
+                        <option value="active">Active</option>
+                        <option value="at_risk">At Risk</option>
+                        <option value="renewal_due">Renewal Due</option>
+                    </select>
+                </div>
+                <div class="search-group">
+                    <input type="text" id="clientSearch" placeholder="Search clients...">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="client-grid" id="clientGrid">
+            <!-- Client cards will be populated by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Sales Director View -->
+    <div id="sales-view" class="dashboard-view">
+        <!-- Sales Metrics Row -->
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Monthly Recurring Revenue</h3>
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+                <div class="metric-value" id="mrr">$16,916</div>
+                <div class="metric-change positive">+8.2% MoM</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Annual Contract Value</h3>
+                    <i class="fas fa-file-contract"></i>
+                </div>
+                <div class="metric-value" id="acv">$203,000</div>
+                <div class="metric-change positive">+12% YoY</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Pipeline Value</h3>
+                    <i class="fas fa-funnel-dollar"></i>
+                </div>
+                <div class="metric-value" id="pipelineValue">$93,000</div>
+                <div class="metric-change positive">3 active prospects</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Client Retention Rate</h3>
+                    <i class="fas fa-users-cog"></i>
+                </div>
+                <div class="metric-value" id="retentionRate">94%</div>
+                <div class="metric-change positive">Industry leading</div>
+            </div>
+        </div>
+
+        <!-- Sales Charts Row -->
+        <div class="charts-row">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Revenue Breakdown</h3>
+                    <div class="chart-controls">
+                        <select id="revenueBreakdown">
+                            <option value="service">By Service</option>
+                            <option value="client">By Client</option>
+                            <option value="quarter">By Quarter</option>
+                        </select>
+                    </div>
+                </div>
+                <canvas id="revenueBreakdownChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Pipeline Funnel</h3>
+                    <div class="pipeline-summary">
+                        <span class="pipeline-metric">$93K Total | $55.8K Weighted</span>
+                    </div>
+                </div>
+                <canvas id="pipelineFunnelChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Enhanced Pipeline Section -->
+        <div class="section-header">
+            <h2>Sales Pipeline Details</h2>
+            <div class="section-controls">
+                <div class="pipeline-stats">
+                    <span class="stat">Avg Deal: $31K</span>
+                    <span class="stat">Avg Cycle: 89 days</span>
+                    <span class="stat">Win Rate: 53%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="pipeline-detailed-grid" id="pipelineDetailedGrid">
+            <!-- Detailed pipeline will be populated by JavaScript -->
+        </div>
+
+        <!-- Renewal Management Section -->
+        <div class="section-header">
+            <h2>Contract Renewal Management</h2>
+            <div class="renewal-summary">
+                <span class="renewal-alert">2 contracts due for renewal in next 90 days</span>
+            </div>
+        </div>
+
+        <div class="renewal-grid" id="renewalGrid">
+            <!-- Renewal cards will be populated by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Project Management View -->
+    <div id="projects-view" class="dashboard-view">
+        <!-- JIRA Integration Status -->
+        <div class="integration-status">
+            <div class="integration-card">
+                <div class="integration-header">
+                    <i class="fab fa-atlassian"></i>
+                    <span>JIRA Service Management</span>
+                    <span class="status-indicator connected"></span>
+                </div>
+                <div class="integration-details">
+                    <span>Last Sync: <span id="jiraLastSync"></span></span>
+                    <span>Response Time: <span id="jiraResponseTime">245ms</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Project Metrics Row -->
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Active Projects</h3>
+                    <i class="fas fa-project-diagram"></i>
+                </div>
+                <div class="metric-value" id="activeProjects">6</div>
+                <div class="metric-change neutral">$400K total value</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>On Schedule</h3>
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="metric-value" id="onScheduleProjects">4</div>
+                <div class="metric-change positive">67% of projects</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Budget Utilization</h3>
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+                <div class="metric-value" id="budgetUtilization">57%</div>
+                <div class="metric-change positive">$229K spent</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Team Utilization</h3>
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="metric-value" id="teamUtilization">85%</div>
+                <div class="metric-change warning">2 members overloaded</div>
+            </div>
+        </div>
+
+        <!-- Project Charts Row -->
+        <div class="charts-row">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Project Lifecycle Distribution</h3>
+                </div>
+                <canvas id="projectLifecycleChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Risk vs Value Matrix</h3>
+                </div>
+                <canvas id="riskValueChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Gantt Chart Section -->
+        <div class="section-header">
+            <h2>Project Timeline & Gantt View</h2>
+            <div class="section-controls">
+                <div class="gantt-controls">
+                    <select id="ganttTimeScale">
+                        <option value="week">Weekly View</option>
+                        <option value="month">Monthly View</option>
+                        <option value="quarter">Quarterly View</option>
+                    </select>
+                    <select id="ganttProjectFilter">
+                        <option value="all">All Projects</option>
+                        <option value="active">Active Only</option>
+                        <option value="at-risk">At Risk Only</option>
+                    </select>
+                    <button id="exportGantt" class="export-btn">
+                        <i class="fas fa-download"></i> Export Timeline
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="gantt-container" id="ganttContainer">
+            <!-- Gantt chart will be populated by JavaScript -->
+        </div>
+
+        <!-- Portfolio Overview -->
+        <div class="section-header">
+            <h2>Portfolio Overview</h2>
+        </div>
+
+        <div class="portfolio-overview" id="portfolioOverview">
+            <!-- Portfolio metrics will be populated by JavaScript -->
+        </div>
+
+        <!-- Project Management Section -->
+        <div class="section-header">
+            <h2>Active Projects Overview</h2>
+            <div class="section-controls">
+                <div class="filter-group">
+                    <label>Filter by Stage:</label>
+                    <select id="stageFilter">
+                        <option value="all">All Stages</option>
+                        <option value="planning">Planning</option>
+                        <option value="execution">Execution</option>
+                        <option value="monitoring">Monitoring</option>
+                        <option value="closure">Closure</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Risk Level:</label>
+                    <select id="riskFilter">
+                        <option value="all">All Risk Levels</option>
+                        <option value="low">Low Risk</option>
+                        <option value="medium">Medium Risk</option>
+                        <option value="high">High Risk</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="projects-grid" id="projectsGrid">
+            <!-- Project cards will be populated by JavaScript -->
+        </div>
+
+        <!-- Team Workload Section -->
+        <div class="section-header">
+            <h2>Team Workload & Capacity</h2>
+        </div>
+
+        <div class="team-workload-grid" id="teamWorkloadGrid">
+            <!-- Team workload cards will be populated by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Client Detail Modal -->
+    <div id="clientModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalClientName">Client Details</h2>
+                <span class="close" id="closeModal">&times;</span>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Client details will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert System -->
+    <div id="alertContainer" class="alert-container">
+        <!-- Alerts will be populated by JavaScript -->
+    </div>
+
+    <!-- Scripts -->
+    <script src="data.js"></script>
+    <script src="sales-data.js"></script>
+    <script src="jira-integration.js"></script>
+    <script src="gantt-integration.js"></script>
+    <script src="charts.js"></script>
+    <script src="dashboard.js"></script>
+</body>
+</html>
